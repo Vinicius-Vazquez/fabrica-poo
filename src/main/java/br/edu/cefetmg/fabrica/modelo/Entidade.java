@@ -1,15 +1,14 @@
 package br.edu.cefetmg.fabrica.modelo;
 
+import java.util.Objects;
+
 public abstract class Entidade implements Interagivel {
     protected Posicao posicao;
-    protected char simbolo;
-    protected boolean bloqueante;
+    protected final char simbolo;
+    protected final boolean bloqueante;
 
-    public Entidade(Posicao posicao, char simbolo, boolean bloqueante) {
-        if (posicao == null) {
-            throw new IllegalArgumentException("A posicao da entidade nao pode ser nula.");
-        }
-        this.posicao = posicao;
+    protected Entidade(Posicao posicao, char simbolo, boolean bloqueante) {
+        this.posicao = Objects.requireNonNull(posicao, "Posicao nao pode ser nula.");
         this.simbolo = simbolo;
         this.bloqueante = bloqueante;
     }
@@ -27,9 +26,6 @@ public abstract class Entidade implements Interagivel {
     }
 
     public void moverPara(Posicao novaPosicao) {
-        if (novaPosicao == null) {
-            throw new IllegalArgumentException("Nova posicao nao pode ser nula.");
-        }
-        this.posicao = novaPosicao;
+        this.posicao = Objects.requireNonNull(novaPosicao, "Nova posicao nao pode ser nula.");
     }
 }

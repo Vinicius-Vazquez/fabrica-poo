@@ -7,9 +7,6 @@ public class Posicao {
     private final int coluna;
 
     public Posicao(int linha, int coluna) {
-        if (linha < 0 || coluna < 0) {
-            throw new IllegalArgumentException("Coordenadas da posicao nao podem ser negativas.");
-        }
         this.linha = linha;
         this.coluna = coluna;
     }
@@ -23,19 +20,27 @@ public class Posicao {
     }
 
     public Posicao deslocar(int dLinha, int dColuna) {
-        // TODO: retornar nova Posicao somando dLinha e dColuna
         return new Posicao(this.linha + dLinha, this.coluna + dColuna);
     }
 
+    public boolean dentroDosLimites(int linhas, int colunas) {
+        return linha >= 0 && linha < linhas && coluna >= 0 && coluna < colunas;
+    }
+
     @Override
-    public boolean equals(Object obj) {
-        if (this == obj) return true;
-        if (!(obj instanceof Posicao outra)) return false;
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Posicao outra)) return false;
         return linha == outra.linha && coluna == outra.coluna;
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(linha, coluna);
+    }
+
+    @Override
+    public String toString() {
+        return "(" + linha + ", " + coluna + ")";
     }
 }
