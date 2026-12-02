@@ -11,9 +11,15 @@ public class Perigo extends Entidade {
         this.danoEnergia = danoEnergia;
     }
 
+    public int getDanoEnergia() {
+        return danoEnergia;
+    }
+
     @Override
     public void aoInteragir(Robo robo) {
-        // TODO: consumir energia do robo ao pisar no perigo
+        if (robo == null) {
+            throw new IllegalArgumentException("Robo nao pode ser nulo.");
+        }
         robo.consumirEnergia(danoEnergia);
     }
 }

@@ -11,9 +11,15 @@ public class CelulaEnergia extends Entidade {
         this.valorRecarga = valorRecarga;
     }
 
+    public int getValorRecarga() {
+        return valorRecarga;
+    }
+
     @Override
     public void aoInteragir(Robo robo) {
-        // TODO: aplicar recarga no robo
+        if (robo == null) {
+            throw new IllegalArgumentException("Robo nao pode ser nulo.");
+        }
         robo.recarregar(valorRecarga);
     }
 }

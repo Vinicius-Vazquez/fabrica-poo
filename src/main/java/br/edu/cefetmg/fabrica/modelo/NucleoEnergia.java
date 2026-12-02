@@ -8,11 +8,17 @@ public class NucleoEnergia extends Entidade {
         this.coletado = false;
     }
 
+    public boolean isColetado() {
+        return coletado;
+    }
+
     @Override
     public void aoInteragir(Robo robo) {
-        // TODO: coletar nucleo apenas uma vez
+        if (robo == null) {
+            throw new IllegalArgumentException("Robo nao pode ser nulo.");
+        }
         if (!coletado) {
-            coletado = true;
+            this.coletado = true;
             robo.coletarNucleo();
         }
     }
