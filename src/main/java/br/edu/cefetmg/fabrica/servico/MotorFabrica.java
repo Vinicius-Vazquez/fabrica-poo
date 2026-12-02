@@ -1,6 +1,9 @@
 package br.edu.cefetmg.fabrica.servico;
 
+import br.edu.cefetmg.fabrica.modelo.CelulaEnergia;
 import br.edu.cefetmg.fabrica.modelo.Entidade;
+import br.edu.cefetmg.fabrica.modelo.NucleoEnergia;
+import br.edu.cefetmg.fabrica.modelo.Perigo;
 import br.edu.cefetmg.fabrica.modelo.Posicao;
 import br.edu.cefetmg.fabrica.modelo.Robo;
 
@@ -11,25 +14,132 @@ public class MotorFabrica {
     private final Robo robo;
     private final Posicao saida;
     private final int nucleosTotais;
+    private final int custoPasso;
     private EstadoJogo estado;
+    private int turno;
+    private String ultimaMensagem;
 
     public MotorFabrica(int linhas, int colunas, int nucleosTotais) {
-        if (linhas < 4 || colunas < 4 || nucleosTotais <= 0) {
-            throw new IllegalArgumentException("Parametros iniciais do mapa invalidos.");
+        if (linhas < 3 || colunas < 3) {
+            throw new IllegalArgumentException("O mapa deve ter pelo menos 3x3.");
         }
+        if (nucleosTotais <= 0) {
+            throw new IllegalArgumentException("A quantidade de nucleos deve ser positiva.");
+        }
+
         this.linhas = linhas;
         this.colunas = colunas;
-        this.nucleosTotais = nucleosTotais;
         this.grid = new Entidade[linhas][colunas];
-        this.robo = new Robo(new Posicao(0, 0), 100);
+        this.robo = new Robo(new Posicao(0, 0), 40, 50);
         this.saida = new Posicao(linhas - 1, colunas - 1);
+        this.nucleosTotais = nucleosTotais;
+        this.custoPasso = 2;
         this.estado = EstadoJogo.EM_ANDAMENTO;
-        // TODO: posicionar nucleos, celulas de energia e perigos no grid
+        this.turno = 0;
+        this.ultimaMensagem = "Colete " + nucleosTotais + " nucleo(s) e va ate a saida 'S'.";
+
+        configurarCenarioPadrao();
     }
 
-    public void moverRobo(int dLinha, int dColuna) {
-        // TODO: validar estado EM_ANDAMENTO, limites do grid, custo por passo,
-        // chamada a aoInteragir(...) e atualizacao de VITORIA / DERROTA
+    private void configurarCenarioPadrao() {
+        posicionar(new Posicao(0, 2), new CelulaEnergia(new Posicao(0, 2), 15));
+        posicionar(new Posicao(1, 1), new Perigo(new Posicao(1, 1), 8));
+        posicionar(new Posicao(1, 2), new NucleoEnergia(new Posicao(1, 2)));
+
+        if (nucleosTotais >= 2) {
+            posicionar(new Posicao(2, 1), new NucleoEnergia(new Posicao(2, 1)));
+        }
+        if (nucleosTotais >= 3) {
+            posicionar(new Posicao(2, 2), new NucleoEnergia(new Posicao(2, 2)));
+        }
+
+        posicionar(new Posicao(1, 3), new CelulaEnergia(new Posicao(1, 3), 12));
+        posicionar(new Posicao(2, 0), new Perigo(new Posicao(2, 0), 6));
+    }
+
+    private void posicionar(Posicao pos, Entidade entidade) {
+        if (pos.dentroDosLimites(linhas, colunas) && !pos.equals(robo.getPosicao()) && !pos.equals(saida)) {
+            grid[pos.getLinha()][pos.getColuna()] = entidade;
+        }
+    }
+
+    public boolean moverRobo(int dLinha, int dColuna) {
+        if (estado != EstadoJogo.EM_ANDAMENTO) {
+            ultimaMensagem = "Partida encerrada (" + estado + ").";
+            return false;
+        }
+
+        Posicao destino = robo.getPosicao().deslocar(dLinha, dColuna);
+        if (!destino.dentroDosLimites(linhas, colunas)) {
+            ultimaMensagem = "Movimento bloqueado: fora dos limites do mapa.";
+            return false;
+        }
+
+        Entidade ocupante = grid[destino.getLinha()][destino.getColuna()];
+        if (ocupante != null && ocupante.isBloqueante()) {
+            ultimaMensagem = "Movimento bloqueado por obstaculo.";
+            return false;
+        }
+
+        turno++;
+        robo.consumirEnergia(custoPasso);
+        robo.moverPara(destino);
+
+        StringBuilder log = new StringBuilder("Turno " + turno + " -> " + destino + " (-" + custoPasso + " energia).");
+
+        if (ocupante != null) {
+            ocupante.aoInteragir(robo);
+            log.append(" Interagiu com '").append(ocupante.getSimbolo()).append("'.");
+            grid[destino.getLinha()][destino.getColuna()] = null;
+        }
+
+        atualizarEstado(log.toString());
+        return true;
+    }
+
+    private void atualizarEstado(String detalhe) {
+        if (!robo.temEnergia()) {
+            estado = EstadoJogo.DERROTA;
+            ultimaMensagem = detalhe + " | Energia zerada! Derrota.";
+            return;
+        }
+
+        if (robo.getPosicao().equals(saida)) {
+            if (robo.getNucleosColetados() >= nucleosTotais) {
+                estado = EstadoJogo.VITORIA;
+                ultimaMensagem = detalhe + " | Saida alcancada com todos os nucleos! Vitoria!";
+            } else {
+                int faltam = nucleosTotais - robo.getNucleosColetados();
+                ultimaMensagem = detalhe + " | Chegou na saida, mas faltam " + faltam + " nucleo(s).";
+            }
+            return;
+        }
+
+        ultimaMensagem = detalhe;
+    }
+
+    public String renderizarConsole() {
+        StringBuilder sb = new StringBuilder();
+        for (int l = 0; l < linhas; l++) {
+            for (int c = 0; c < colunas; c++) {
+                Posicao atual = new Posicao(l, c);
+                char simbolo = '.';
+
+                if (atual.equals(saida)) {
+                    simbolo = 'S';
+                }
+                if (grid[l][c] != null) {
+                    simbolo = grid[l][c].getSimbolo();
+                }
+                if (atual.equals(robo.getPosicao())) {
+                    simbolo = robo.getSimbolo();
+                }
+
+                sb.append(simbolo).append(' ');
+            }
+            sb.append('\n');
+        }
+        return sb.toString();
     }
 
     public EstadoJogo getEstado() {
@@ -40,8 +150,15 @@ public class MotorFabrica {
         return robo;
     }
 
-    public String renderizarConsole() {
-        // TODO: montar representacao visual simples do grid com 'R', 'S' (saida), entidades e '.'
-        return "";
+    public int getNucleosTotais() {
+        return nucleosTotais;
+    }
+
+    public int getTurno() {
+        return turno;
+    }
+
+    public String getUltimaMensagem() {
+        return ultimaMensagem;
     }
 }
